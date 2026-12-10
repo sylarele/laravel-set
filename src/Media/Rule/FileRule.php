@@ -9,6 +9,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\ValidatorAwareRule;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Validator as FacadeValidator;
 use Illuminate\Validation\Rule;
@@ -30,7 +31,8 @@ final class FileRule implements ValidationRule, ValidatorAwareRule
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         $validator = FacadeValidator::make(
-            [$attribute => $value],
+            // A dotted attribute ("documents.0") is only found under nested keys
+            Arr::undot([$attribute => $value]),
             [$attribute => [$this->buildValidationRules()]],
             $this->validator->customMessages,
             $this->validator->customAttributes,

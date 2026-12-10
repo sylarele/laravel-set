@@ -78,6 +78,88 @@ final class FileRuleTest extends TestCase
         );
     }
 
+    public function testShouldSucceedOnAnArrayAttribute(): void
+    {
+        Config::set('file_rules.rules', [
+            PublicFileType::FooImage->value => FileRuleConfigDto::fromImage(),
+        ]);
+
+        $file = UploadedFile::fake()
+            ->image('image.jpg')
+            ->size(250);
+
+        $validated = $this->runValidationOnData(
+            data: ['documents' => [$file]],
+            rules: ['documents.*' => [new FileRule(PublicFileType::FooImage)]],
+        );
+
+        self::assertEquals(['documents' => [$file]], $validated);
+    }
+
+    public function testShouldFailWithBadMimeOnAnArrayAttribute(): void
+    {
+        Config::set('file_rules.rules', [
+            PublicFileType::FooImage->value => FileRuleConfigDto::fromImage(),
+        ]);
+
+        $file = UploadedFile::fake()
+            ->image('image.gif')
+            ->size(250);
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage(
+            'The documents.0 field must be a file of type: png, jpg, jpeg, webp.'
+        );
+
+        $this->runValidationOnData(
+            data: ['documents' => [$file]],
+            rules: ['documents.*' => [new FileRule(PublicFileType::FooImage)]],
+        );
+    }
+
+    public function testShouldFailWithBadMimeOnANestedAttribute(): void
+    {
+        Config::set('file_rules.rules', [
+            PublicFileType::FooImage->value => FileRuleConfigDto::fromImage(),
+        ]);
+
+        $file = UploadedFile::fake()
+            ->image('image.gif')
+            ->size(250);
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage(
+            'The company.logo field must be a file of type: png, jpg, jpeg, webp.'
+        );
+
+        $this->runValidationOnData(
+            data: ['company' => ['logo' => $file]],
+            rules: ['company.logo' => [new FileRule(PublicFileType::FooImage)]],
+        );
+    }
+
+    public function testShouldFailWithBadMimeUsingTheCustomAttributeOfAnArrayAttribute(): void
+    {
+        Config::set('file_rules.rules', [
+            PublicFileType::FooImage->value => FileRuleConfigDto::fromImage(),
+        ]);
+
+        $file = UploadedFile::fake()
+            ->image('image.gif')
+            ->size(250);
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage(
+            'The pièces jointes field must be a file of type: png, jpg, jpeg, webp.'
+        );
+
+        $this->runValidationOnData(
+            data: ['documents' => [$file]],
+            rules: ['documents.*' => [new FileRule(PublicFileType::FooImage)]],
+            customAttributes: ['documents.*' => 'pièces jointes'],
+        );
+    }
+
     public function testShouldFailOnTheMinimumFileSize(): void
     {
         Config::set('file_rules.rules', [
