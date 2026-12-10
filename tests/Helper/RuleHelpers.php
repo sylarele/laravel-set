@@ -25,6 +25,26 @@ trait RuleHelpers
         mixed $value,
         Rule|ValidationRule $rule,
     ): array {
+        return $this->runValidationOnData(
+            data: ['field' => $value],
+            rules: ['field' => [$rule]],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array<string, array<int, Rule|ValidationRule>> $rules
+     * @param array<string, string> $customAttributes
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    protected function runValidationOnData(
+        array $data,
+        array $rules,
+        array $customAttributes = [],
+    ): array {
         $translator = new FileLoader(
             new Filesystem(),
             [
@@ -34,8 +54,10 @@ trait RuleHelpers
 
         $validator = new Validator(
             new Translator($translator, 'fr'),
-            ['field' => $value],
-            ['field' => [$rule]]
+            $data,
+            $rules,
+            [],
+            $customAttributes,
         );
 
         /** @var array<string, mixed> $validate */
